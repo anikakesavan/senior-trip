@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Senior Trip Madness</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: loud, fun, sports-arena hype for a friend group
+   IDEA: a tournament bracket poster pinned up at a beach bar
+   PICTURE: the live matchup cards and the full bracket below
+   COLOUR+TYPE: deep ocean ground, sunset coral accent, sand; Anton headlines, Figtree body
+   LAYOUT: hero title, voting cards first, bracket as a wide scroller, organizer panel last */
+:root{color-scheme:light dark;--bg:light-dark(#fff8ee,#06202e);--ink:light-dark(#0b2a3a,#f3efe6);--sea:#0a4d68;--coral:#ff5a4e;--sand:light-dark(#ffe9c7,#123a4c);--card:light-dark(#ffffff,#0d3042);--line:light-dark(#e7d6bb,#1d4a5e);--mute:light-dark(#5d7380,#9bb5c2)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Anton,Impact,sans-serif;font-weight:400;line-height:1.05;text-wrap:balance;margin:0}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.scroll{overflow-x:auto}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--sea);color:#fff;position:relative;overflow:hidden}
+.hero h1{font-size:clamp(40px,7vw,76px);letter-spacing:.5px}
+.hero h1 span{color:#ffd166}
+.hero p{margin:8px 0 0;font-size:17px;max-width:60ch;color:#d6eef7}
+.sun{position:absolute;right:-60px;top:-60px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,#ffd166 0 45%,#ff8a5b 46% 60%,transparent 61%);opacity:.9}
+.waves{position:absolute;left:0;right:0;bottom:0;height:22px;background:repeating-radial-gradient(circle at 20px -6px,transparent 0 16px,var(--bg) 17px 40px);background-size:40px 22px}
+.status{display:inline-flex;gap:8px;align-items:center;margin-top:16px;background:rgba(255,255,255,.14);padding:6px 14px;border-radius:999px;font-weight:600}
+.dot{width:10px;height:10px;border-radius:50%;background:#7CFFB2;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.3}}
+</style>
+<header class="hero band">
+  <div class="sun"></div>
+  <div class="wrap" style="position:relative">
+    <h1>Senior Trip <span>Madness</span></h1>
+    <p>Head to head, round by round. Pick a winner in every matchup and the bracket decides where we're going.</p>
+    <div class="status"><span class="dot"></span><span id="status">Loading the bracket…</span></div>
+  </div>
+  <div class="waves"></div>
+</header>
+
+<style>
+.vote h2{font-size:clamp(30px,4vw,44px)}
+.sub{color:var(--mute);margin:4px 0 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px}
+.mu{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px;display:grid;gap:10px}
+.mu .tag{font-size:13px;font-weight:800;color:var(--coral);text-transform:none}
+.pick{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;position:relative;overflow:hidden;min-height:56px;padding:10px 16px;border-radius:12px;border:2px solid var(--line);background:var(--sand);color:var(--ink);text-align:left;font-weight:800;font-size:18px}
+.pick .bar{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--coral) 22%,transparent);transition:width .4s}
+.pick>span{position:relative}
+.pick .pct{font-weight:600;font-size:14px;color:var(--mute);white-space:nowrap}
+.pick.mine{border-color:var(--coral);box-shadow:0 0 0 2px var(--coral) inset}
+.pick.mine::after{content:"Your pick";position:absolute;right:16px;top:3px;font-size:11px;font-weight:800;color:var(--coral)}
+.vs{text-align:center;font-family:Anton,sans-serif;color:var(--mute);font-size:15px;margin:-4px 0}
+.empty{background:var(--sand);border-radius:18px;padding:28px;text-align:center;font-weight:600}
+.champ{background:linear-gradient(135deg,#ffd166,#ff8a5b);color:#2b1500;border-radius:22px;padding:clamp(24px,5vw,48px);text-align:center}
+.champ h2{font-size:clamp(44px,8vw,88px)}
+</style>
+<section class="band vote">
+  <div class="wrap">
+    <h2 id="roundTitle">This round</h2>
+    <p class="sub" id="roundSub"></p>
+    <form class="add" id="nameForm" style="margin-bottom:18px">
+      <input id="nameInput" placeholder="Your first name (so we know who voted)" maxlength="24" autocomplete="given-name">
+      <button class="btn" type="submit">Save name</button>
+    </form>
+    <p class="note" id="voters" style="margin:-6px 0 18px"></p>
+    <div id="matchups" class="grid"></div>
+  </div>
+</section>
+
+<style>
+.bracket{display:flex;gap:28px;padding-bottom:10px}
+.col{flex:none;width:200px;display:flex;flex-direction:column;justify-content:space-around;gap:10px}
+.col h3{margin:0 0 6px;font-size:14px;color:var(--mute);font-weight:800}
+.slot{background:var(--card);border:2px solid var(--line);border-radius:10px;overflow:hidden}
+.slot div{padding:6px 10px;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot div+div{border-top:1px solid var(--line)}
+.slot .w{background:var(--coral);color:#fff}
+.slot .l{opacity:.45;text-decoration:line-through}
+.slot .b{color:var(--mute);font-style:italic;font-weight:400}
+.slot.live{border-color:var(--coral)}
+</style>
+<section class="band" style="background:var(--sand)">
+  <div class="wrap">
+    <h2 style="font-size:clamp(28px,4vw,40px)">The bracket</h2>
+    <p class="sub">Scroll sideways to follow it to the championship.</p>
+    <div class="scroll"><div id="bracket" class="bracket"></div></div>
+  </div>
+</section>
+
+<style>
+.admin{display:none}
+.admin.on{display:block}
+.panel{background:var(--card);border:2px dashed var(--line);border-radius:18px;padding:18px;display:grid;gap:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--sand);border-radius:999px;padding:6px 6px 6px 14px;font-weight:600}
+.chip button{border:0;background:transparent;color:var(--coral);font-size:20px;line-height:1;width:32px;height:32px;border-radius:50%}
+.add{display:flex;gap:8px;flex-wrap:wrap}
+.add input{flex:1 1 220px;font:inherit;font-size:16px;padding:10px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+.btn{min-height:44px;padding:10px 18px;border-radius:12px;border:0;background:var(--coral);color:#fff;font-weight:800}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.note{font-size:14px;color:var(--mute);margin:0}
+</style>
+<section class="band admin" id="admin">
+  <div class="wrap">
+    <h2 style="font-size:clamp(26px,3.5vw,36px)">Organizer controls</h2>
+    <p class="sub">Only shows up on your organizer link. Friends just see the voting.</p>
+    <div class="panel">
+      <div>
+        <strong>Destinations (<span id="count">0</span>)</strong>
+        <p class="note" id="lockNote">Add or remove spots, then start the bracket. Matchups are drawn randomly, and extra spots get a first-round bye.</p>
+      </div>
+      <div class="chips" id="chips"></div>
+      <form class="add" id="addForm">
+        <input id="addInput" placeholder="Add a destination, like Costa Rica" maxlength="40" autocomplete="off">
+        <button class="btn" type="submit">Add</button>
+      </form>
+      <div class="btns">
+        <button class="btn" id="startBtn" type="button">Start the bracket</button>
+        <button class="btn" id="closeBtn" type="button">Close round and advance winners</button>
+        <button class="btn ghost" id="resetBtn" type="button">Reset to setup</button>
+      </div>
+      <p class="note" id="resetConfirm" hidden>Resetting clears every vote and result. Tap "Reset to setup" again to confirm.</p>
+    </div>
+  </div>
+</section>
+
+<div class="toast" id="toast"></div>
+
+<script src="firebase-config.js"></script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, doc, collection, onSnapshot, setDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// Firebase settings live in firebase-config.js (loaded before this script).
+const FIREBASE_CONFIG = (typeof firebaseConfig !== "undefined") ? firebaseConfig : null;
+// Organizer link: yoursite/?organizer=THIS_CODE
+const ORGANIZER_CODE = "anika-runs-this";
+
+const DEFAULT_LIST = ["Virgin Islands","Guam","San Diego","Cabo","Cancun","Florida","Puerto Rico","Bahamas","Turks and Caicos","Hawaii","Cruise"];
+{
+const ROUND_NAMES = {16:"Round of 16",8:"Elite Eight",4:"Final Four",2:"Championship"};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let db = null, isAdmin = new URLSearchParams(location.search).get("organizer") === ORGANIZER_CODE;
+// Each browser gets its own voter id, so a friend keeps one ballot on their phone.
+let me = null;
+try{ me = localStorage.getItem("tripVoterId"); if(!me){ me = crypto.randomUUID(); localStorage.setItem("tripVoterId", me); } }catch(e){ me = "v-" + Math.random().toString(36).slice(2); }
+let myName = ""; try{ myName = localStorage.getItem("tripVoterName") || ""; }catch(e){}
+const cfgRef = () => doc(db, "tripMadness", "config");
+const voteRef = id => doc(db, "tripVotes", id);
+let config = null, votes = [], resetArmed = false;
+
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("on"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("on"),2400); }
+
+// Bracket size = next power of 2 that fits everyone.
+const sizeFor = n => { let s=2; while(s<n) s*=2; return s; };
+
+// Build all rounds from the seeded first round plus stored results.
+function buildRounds(cfg){
+  const rounds=[cfg.seeds.slice()];
+  while(rounds[rounds.length-1].length>1){
+    const prev=rounds[rounds.length-1], r=rounds.length, next=[];
+    for(let i=0;i<prev.length/2;i++){
+      const a=prev[2*i], b=prev[2*i+1];
+      if(a===undefined||b===undefined){ next.push(undefined); continue; }
+      if(a===null) next.push(b); else if(b===null) next.push(a);
+      else next.push(cfg.results?.[`r${r}m${i}`]);
+    }
+    rounds.push(next);
+  }
+  return rounds;
+}
+
+function tally(key){
+  const t={};
+  for(const v of votes){ const p=v.picks?.[key]; if(p) t[p]=(t[p]||0)+1; }
+  return t;
+}
+
+// Tie-break when a matchup's votes are even. Returns the winning destination.
+function breakTie(a, b, counts){
+  return Math.random()<0.5 ? a : b;
+}
+
+function shuffle(arr){ const a=arr.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+
+function makeSeeds(list){
+  const size=sizeFor(list.length), byes=size-list.length, pool=shuffle(list), pairs=[];
+  for(let i=0;i<size/2;i++){
+    if(i<byes) pairs.push([pool.shift(), null]);
+    else pairs.push([pool.shift(), pool.shift()]);
+  }
+  return shuffle(pairs).flat();
+}
+
+function render(){
+  if(!config){ return; }
+  const list=config.destinations||[];
+  $("count").textContent=list.length;
+  $("chips").innerHTML=list.map((d,i)=>`<span class="chip">${esc(d)}<button type="button" data-rm="${i}" aria-label="Remove ${esc(d)}">×</button></span>`).join("");
+
+  const started=config.round>0;
+  $("startBtn").hidden=started; $("closeBtn").hidden=!started||!!config.champion;
+  $("lockNote").textContent= started
+    ? "The bracket is running. Adding or removing a spot restarts it from round one (votes are cleared)."
+    : "Add or remove spots, then start the bracket. Matchups are drawn randomly, and extra spots get a first-round bye.";
+
+  const voterList=votes.filter(v=>v.picks&&Object.keys(v.picks).length);
+  const voters=voterList.length;
+  $("nameInput").value = $("nameInput").value || myName;
+  $("voters").textContent = voters ? "Voted so far: " + voterList.map(v=>v.name||"Someone").join(", ") : "";
+  if(!started){
+    $("status").textContent=`Bracket not started yet · ${list.length} destinations`;
+    $("roundTitle").textContent="Waiting for kickoff";
+    $("roundSub").textContent="The organizer will start the bracket soon. Here's who's in:";
+    $("matchups").innerHTML=`<div class="empty">${list.map(esc).join(" · ")||"No destinations yet"}</div>`;
+    $("bracket").innerHTML=""; return;
+  }
+
+  const rounds=buildRounds(config);
+  if(config.champion){
+    $("status").textContent="We have a winner!";
+    $("roundTitle").textContent="Champion";
+    $("roundSub").textContent="";
+    $("matchups").innerHTML=`<div class="champ" style="grid-column:1/-1"><p style="margin:0;font-weight:800">Senior trip is headed to</p><h2>${esc(config.champion)}</h2></div>`;
+  } else {
+    const r=config.round, prev=rounds[r-1], items=[];
+    for(let i=0;i<prev.length/2;i++){
+      const a=prev[2*i], b=prev[2*i+1];
+      if(a==null||b==null) continue;
+      const key=`r${r}m${i}`, t=tally(key), total=(t[a]||0)+(t[b]||0);
+      const mine=votes.find(v=>v.id===me)?.picks?.[key];
+      const opt=x=>{ const n=t[x]||0, pct=total?Math.round(n/total*100):0;
+        return `<button type="button" class="pick ${mine===x?"mine":""}" data-key="${key}" data-pick="${esc(x)}"><i class="bar" style="width:${pct}%"></i><span>${esc(x)}</span><span class="pct">${n} vote${n===1?"":"s"}</span></button>`; };
+      items.push(`<div class="mu"><span class="tag">Matchup ${items.length+1}</span>${opt(a)}<div class="vs">VS</div>${opt(b)}</div>`);
+    }
+    const name=ROUND_NAMES[prev.length]||`Round ${r}`;
+    $("status").textContent=`${name} voting is live · ${voters} ${voters===1?"friend has":"friends have"} voted`;
+    $("roundTitle").textContent=`${name}: vote now`;
+    $("roundSub").textContent="Tap one side of each matchup. You can change your pick until the round closes.";
+    $("matchups").innerHTML=items.join("")||`<div class="empty">No matchups this round.</div>`;
+  }
+
+  // Bracket columns
+  $("bracket").innerHTML=rounds.slice(0,-1).map((slots,ri)=>{
+    const r=ri+1, nxt=rounds[r];
+    const cells=[];
+    for(let i=0;i<slots.length/2;i++){
+      const a=slots[2*i], b=slots[2*i+1], w=nxt[i];
+      const live=r===config.round&&a!=null&&b!=null&&w===undefined;
+      const cell=x=> x===null?`<div class="b">bye</div>`: x===undefined?`<div class="b">TBD</div>`
+        :`<div class="${w===undefined?"":(w===x?"w":"l")}">${esc(x)}</div>`;
+      cells.push(`<div class="slot ${live?"live":""}">${cell(a)}${cell(b)}</div>`);
+    }
+    return `<div class="col"><h3>${esc(ROUND_NAMES[slots.length]||"Round "+r)}</h3>${cells.join("")}</div>`;
+  }).join("") + `<div class="col"><h3>Champion</h3><div class="slot">${config.champion?`<div class="w">${esc(config.champion)}</div>`:`<div class="b">TBD</div>`}</div></div>`;
+}
+
+async function saveConfig(next, msg){
+  try{ await setDoc(cfgRef(), next); if(msg) toast(msg); }
+  catch(e){ toast("Couldn't save. Check your Firebase rules."); }
+}
+async function clearVotes(){
+  for(const v of votes){ try{ await deleteDoc(voteRef(v.id)); }catch(e){} }
+}
+
+async function editList(list){
+  const started=config.round>0;
+  if(started) await clearVotes();
+  await saveConfig({destinations:list, round:0, seeds:[], results:{}, champion:null}, started?"List updated, bracket reset":null);
+}
+
+document.addEventListener("click", async e=>{
+  const rm=e.target.closest("[data-rm]");
+  if(rm){ const list=config.destinations.slice(); list.splice(+rm.dataset.rm,1); editList(list); return; }
+
+  const pick=e.target.closest(".pick");
+  if(pick && db && me){
+    const key=pick.dataset.key, val=pick.dataset.pick;
+    const mineDoc=votes.find(v=>v.id===me);
+    const picks={...(mineDoc?.picks||{}), [key]:val};
+    if(!myName){ toast("Add your name first"); $("nameInput").focus(); return; }
+    try{ await setDoc(voteRef(me), {name: myName, picks}); }
+    catch(err){ toast("Couldn't save your vote, try again"); }
+  }
+});
+
+$("addForm").addEventListener("submit", e=>{
+  e.preventDefault();
+  const v=$("addInput").value.trim();
+  if(!v) return;
+  if(config.destinations.some(d=>d.toLowerCase()===v.toLowerCase())){ toast("Already on the list"); return; }
+  $("addInput").value="";
+  editList([...config.destinations, v]);
+});
+
+$("startBtn").addEventListener("click", ()=>{
+  const list=config.destinations;
+  if(list.length<2){ toast("Need at least 2 destinations"); return; }
+  saveConfig({...config, round:1, seeds:makeSeeds(list), results:{}, champion:null}, "Bracket started!");
+});
+
+$("closeBtn").addEventListener("click", ()=>{
+  const rounds=buildRounds(config), r=config.round, prev=rounds[r-1], results={...config.results};
+  for(let i=0;i<prev.length/2;i++){
+    const a=prev[2*i], b=prev[2*i+1];
+    if(a==null||b==null) continue;
+    const key=`r${r}m${i}`, t=tally(key), na=t[a]||0, nb=t[b]||0;
+    results[key]= na>nb?a : nb>na?b : breakTie(a,b,t);
+  }
+  const next={...config, results, round:r+1};
+  const after=buildRounds(next);
+  if(after[r].length===1) next.champion=after[r][0];
+  saveConfig(next, next.champion?"We have a champion!":"Round closed, winners advance");
+});
+
+$("resetBtn").addEventListener("click", async ()=>{
+  if(!resetArmed){ resetArmed=true; $("resetConfirm").hidden=false; setTimeout(()=>{resetArmed=false;$("resetConfirm").hidden=true;},6000); return; }
+  resetArmed=false; $("resetConfirm").hidden=true;
+  await clearVotes();
+  saveConfig({destinations:config.destinations, round:0, seeds:[], results:{}, champion:null}, "Back to setup");
+});
+
+$("nameForm").addEventListener("submit", async e=>{
+  e.preventDefault();
+  const n=$("nameInput").value.trim().slice(0,24);
+  if(!n) return;
+  myName=n; try{ localStorage.setItem("tripVoterName", n); }catch(err){}
+  const mine=votes.find(v=>v.id===me);
+  if(mine && db){ try{ await setDoc(voteRef(me), {name:n, picks:mine.picks||{}}); }catch(err){} }
+  toast("Thanks, " + n + "!");
+});
+
+$("admin").classList.toggle("on", isAdmin);
+if(!FIREBASE_CONFIG){
+  $("status").textContent = "Setup needed: firebase-config.js is missing";
+} else {
+  db = getFirestore(initializeApp(FIREBASE_CONFIG));
+  onSnapshot(cfgRef(), s=>{
+    if(s.exists()){ config=s.data(); render(); }
+    else if(!s.metadata.fromCache){
+      if(isAdmin) setDoc(cfgRef(), {destinations:DEFAULT_LIST, round:0, seeds:[], results:{}, champion:null});
+      else $("status").textContent="The organizer hasn't set up the bracket yet";
+    }
+  }, ()=>{ $("status").textContent="Couldn't load the bracket. Check your Firebase rules."; });
+  onSnapshot(collection(db, "tripVotes"), s=>{ votes=s.docs.map(d=>({id:d.id, ...d.data()})); render(); }, ()=>{});
+}
+}
+</script>
+</body>
+</html>
